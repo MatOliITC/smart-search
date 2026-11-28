@@ -4,10 +4,8 @@ import time
 from pathlib import Path
 
 import config
+from commands import retrieve_chunks
 from experiments.eval.metrics import hit_at_k, reciprocal_rank
-from llm_client import embed
-from rag.rerank import do_rerank
-from rag.vector_store import search_chunks
 
 GOLDEN_PATH = Path(__file__).parent / 'eval' / 'golden.jsonl'
 
@@ -26,14 +24,11 @@ def load_golden(path: Path) -> list[dict]:
 
 
 def retrieve_ids(question: str, folder_id: str, top_k: int) -> list[str]:
-    vector = embed([question])[0]
-    chunks = search_chunks(vector, folder_id, config.EMBEDDING_MODEL, top_k)
-
-    chunks = (
-        do_rerank(question=question, chunks=chunks)
-        if config.RERANK_ENABLED
-        else chunks
-    )[:top_k]
+    for event in retrieve_chunks(
+        folder_id=folder_id, question=question, top_k=top_k
+    ):
+        if event['type'] == 'chunks':
+            chunks = event['chunks']
 
     ids = []
     for chunk in chunks:

@@ -62,8 +62,8 @@ def run_index(
     }
 
 
-def run_query(
-    folder_id: str, top_k: int, question: str, debug: bool
+def retrieve_chunks(
+    folder_id: str, top_k: int, question: str
 ) -> Iterator[dict]:
     questions = [question]
     if config.REWRITE_ENABLED:
@@ -93,6 +93,27 @@ def run_query(
 
         chunks = merge_results(a=chunks, b=rewritten_chunks)
 
+    if config.RERANK_ENABLED and chunks:
+        yield {'type': 'progress', 'stage': 'reranking'}
+        chunks = do_rerank(question=question, chunks=chunks)[:top_k]
+    else:
+        chunks = chunks[:top_k]
+
+    yield {'type': 'chunks', 'chunks': chunks}
+
+
+def run_query(
+    folder_id: str, top_k: int, question: str, debug: bool
+) -> Iterator[dict]:
+
+    for event in retrieve_chunks(
+        folder_id=folder_id, top_k=top_k, question=question
+    ):
+        if event['type'] == 'chunks':
+            chunks = event['chunks']
+        else:
+            yield event
+
     if not chunks:
         yield {
             'type': 'result',
@@ -101,12 +122,6 @@ def run_query(
             'sources': [],
         }
         return
-
-    if config.RERANK_ENABLED:
-        yield {'type': 'progress', 'stage': 'reranking'}
-        chunks = do_rerank(question=question, chunks=chunks)[:top_k]
-    else:
-        chunks = chunks[:top_k]
 
     yield {'type': 'progress', 'stage': 'generating'}
 
