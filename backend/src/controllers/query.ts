@@ -1,5 +1,6 @@
 import type {Request, Response} from "express";
 import {queryRag} from "../rag/ragClient.ts";
+import {BAD_GATEWAY, BAD_REQUEST, OK} from "../constants.ts";
 
 const DEFAULT_TOP_K = 5;
 
@@ -9,19 +10,19 @@ async function create(req: Request, res: Response) {
   const topK = req.body?.topK ?? DEFAULT_TOP_K;
 
   if (typeof folderId !== "string" || folderId.trim() === "") {
-    res.status(400).json({message: "folderId is required"});
+    res.status(BAD_REQUEST).json({message: "folderId is required"});
     return;
   }
   if (typeof question !== "string" || question.trim() === "") {
-    res.status(400).json({message: "question is required"});
+    res.status(BAD_REQUEST).json({message: "question is required"});
     return;
   }
   if (!Number.isInteger(topK) || topK < 1) {
-    res.status(400).json({message: "topK must be a positive integer"});
+    res.status(BAD_REQUEST).json({message: "topK must be a positive integer"});
     return;
   }
 
-  res.status(200).type("application/x-ndjson");
+  res.status(OK).type("application/x-ndjson");
 
   try {
     for await (const event of queryRag(folderId, question, topK)) {
@@ -33,7 +34,7 @@ async function create(req: Request, res: Response) {
 
     if (!res.headersSent) {
       res
-        .status(502)
+        .status(BAD_GATEWAY)
         .type("application/json")
         .json({message: "RAG engine unavailable"});
       return;
