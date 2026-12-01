@@ -3,6 +3,8 @@ import path from "node:path";
 import {DatabaseSync} from "node:sqlite";
 import {DB_PATH} from "../config.ts";
 
+const SQLITE_CONSTRAINT_UNIQUE = 2067;
+
 fs.mkdirSync(path.dirname(DB_PATH), {recursive: true});
 
 export const db = new DatabaseSync(DB_PATH);
@@ -27,3 +29,11 @@ db.exec(`
     created_at  TEXT NOT NULL
   );
 `);
+
+export function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "errcode" in error &&
+    error.errcode === SQLITE_CONSTRAINT_UNIQUE
+  );
+}
