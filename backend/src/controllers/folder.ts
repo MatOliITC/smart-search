@@ -1,7 +1,22 @@
 import type {Request, Response} from "express";
-import {createFolder, getFolder, listFolders} from "../db/folders.ts";
-import {BAD_REQUEST, CONFLICT, CREATED, OK, NOT_FOUND} from "../constants.ts";
+import {
+  createFolder,
+  deleteFolder,
+  getFolder,
+  listFolders,
+} from "../db/folders.ts";
+import {
+  BAD_REQUEST,
+  CONFLICT,
+  CREATED,
+  OK,
+  NOT_FOUND,
+  BAD_GATEWAY,
+  NO_CONTENT,
+} from "../constants.ts";
 import {isUniqueViolation} from "../db/database.ts";
+import {deleteRag} from "../rag/ragClient.ts";
+import {RAG_EVENT} from "../rag/ragEvents.ts";
 
 function list(req: Request, res: Response) {
   const folders = listFolders();
@@ -41,4 +56,30 @@ function create(req: Request, res: Response) {
   }
 }
 
-export {create, find, list};
+async function remove(req: Request, res: Response) {
+  const id = req.params.id as string;
+
+  if (!getFolder(id)) {
+    return res
+      .status(NOT_FOUND)
+      .json({message: `Folder with id ${id} not found`});
+  }
+
+  try {
+    for await (const event of deleteRag(null, id)) {
+      if (event.type === RAG_EVENT.ERROR) {
+        return res
+          .status(BAD_GATEWAY)
+          .json({code: event.code, message: event.message});
+      }
+    }
+  } catch (error) {
+    console.error("delete failed:", error);
+    return res.status(BAD_GATEWAY).json({message: "RAG engine unavailable"});
+  }
+
+  deleteFolder(id);
+  return res.status(NO_CONTENT).end();
+}
+
+export {create, find, list, remove};
