@@ -1,5 +1,5 @@
-import {deleteRag} from "../rag/ragClient.ts";
-import {RAG_EVENT} from "../rag/ragEvents.ts";
+import {deleteRag} from "../rag/rag-client.ts";
+import {RAG_EVENT} from "../rag/rag-events.ts";
 
 for await (const event of deleteRag("d4", null)) {
   switch (event.type) {

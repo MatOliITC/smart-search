@@ -1,5 +1,5 @@
 import {BASE_RAG_URL} from "../config.ts";
-import type {DeleteEvent, IndexEvent, QueryEvent} from "./ragEvents.ts";
+import type {DeleteEvent, IndexEvent, QueryEvent} from "./rag-events.ts";
 
 async function* streamRag<T>(
   route: string,

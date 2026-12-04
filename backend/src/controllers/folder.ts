@@ -15,8 +15,8 @@ import {
   NO_CONTENT,
 } from "../constants.ts";
 import {isUniqueViolation} from "../db/database.ts";
-import {deleteRag} from "../rag/ragClient.ts";
-import {RAG_EVENT} from "../rag/ragEvents.ts";
+import {deleteRag} from "../rag/rag-client.ts";
+import {RAG_EVENT} from "../rag/rag-events.ts";
 
 function list(req: Request, res: Response) {
   const folders = listFolders();
