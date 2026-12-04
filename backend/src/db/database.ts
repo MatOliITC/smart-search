@@ -15,6 +15,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS folders (
     id          TEXT PRIMARY KEY,
     name        TEXT NOT NULL UNIQUE,
+    title       TEXT NOT NULL,
     created_at  TEXT NOT NULL
   );
   

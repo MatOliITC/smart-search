@@ -38,13 +38,15 @@ function find(req: Request, res: Response) {
 
 function create(req: Request, res: Response) {
   const name = req.body?.name;
+  const id = req.body?.id;
+  const title = req.body?.title;
 
   if (typeof name !== "string" || name.trim() === "") {
     return res.status(BAD_REQUEST).json({message: "Inserted name is invalid"});
   }
 
   try {
-    const createdFolder = createFolder(name.trim());
+    const createdFolder = createFolder({name: name.trim(), id, title});
     return res.status(CREATED).json(createdFolder);
   } catch (error) {
     if (isUniqueViolation(error)) {

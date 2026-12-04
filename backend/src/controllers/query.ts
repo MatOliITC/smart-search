@@ -1,6 +1,8 @@
 import type {Request, Response} from "express";
 import {queryRag} from "../rag/ragClient.ts";
-import {BAD_GATEWAY, BAD_REQUEST, OK} from "../constants.ts";
+import {BAD_GATEWAY, BAD_REQUEST, LEVEL, NOT_FOUND, OK} from "../constants.ts";
+import {getFolder} from "../db/folders.ts";
+import {logger} from "../helpers/logger.helpers.ts";
 
 const DEFAULT_TOP_K = 5;
 
@@ -13,12 +15,19 @@ async function create(req: Request, res: Response) {
     res.status(BAD_REQUEST).json({message: "folderId is required"});
     return;
   }
+
   if (typeof question !== "string" || question.trim() === "") {
     res.status(BAD_REQUEST).json({message: "question is required"});
     return;
   }
+
   if (!Number.isInteger(topK) || topK < 1) {
     res.status(BAD_REQUEST).json({message: "topK must be a positive integer"});
+    return;
+  }
+
+  if (!getFolder(folderId)) {
+    res.status(NOT_FOUND).json({message: `Folder ${folderId} not found.`});
     return;
   }
 
@@ -30,7 +39,10 @@ async function create(req: Request, res: Response) {
     }
     res.end();
   } catch (error) {
-    console.error("query failed:", error);
+    logger({
+      level: LEVEL.ERROR,
+      text: `Query failed: ${error}`,
+    });
 
     if (!res.headersSent) {
       res
