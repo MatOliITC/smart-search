@@ -5,7 +5,7 @@ import {
   deleteFolder,
 } from "../db/folders.ts";
 
-const test = createFolder("test");
+const test = createFolder({name: "test"});
 console.log("Created:", test);
 const list = listFolders();
 console.log(list);
