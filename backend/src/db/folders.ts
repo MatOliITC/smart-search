@@ -1,14 +1,8 @@
+import type {Folder} from "../types/folder.ts";
 import {db} from "./database.ts";
 import {randomUUID} from "node:crypto";
 
 const NO_ITEMS = 0;
-
-export type Folder = {
-  id: string;
-  name: string;
-  title: string;
-  created_at: string;
-};
 
 export function createFolder({
   name,

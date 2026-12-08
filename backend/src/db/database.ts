@@ -23,6 +23,7 @@ db.exec(`
     id          TEXT PRIMARY KEY,
     folder_id   TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
     name        TEXT NOT NULL,
+    title       TEXT NOT NULL,
     status      TEXT NOT NULL
                 CHECK(status IN ('pending','indexing','ready','error')),
     chunks      INTEGER,

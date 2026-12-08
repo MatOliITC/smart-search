@@ -13,3 +13,13 @@ export const LEVEL = {
 } as const;
 
 export type Level = (typeof LEVEL)[keyof typeof LEVEL];
+
+export const DOCUMENT_STATUS = {
+  PENDING: "pending",
+  INDEXING: "indexing",
+  READY: "ready",
+  ERROR: "error",
+} as const;
+
+export type DocumentStatus =
+  (typeof DOCUMENT_STATUS)[keyof typeof DOCUMENT_STATUS];
