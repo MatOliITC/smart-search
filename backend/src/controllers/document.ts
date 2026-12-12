@@ -1,5 +1,12 @@
 import type {Request, Response} from "express";
-import {BAD_REQUEST, CONFLICT, CREATED, NOT_FOUND, OK} from "../constants.ts";
+import {
+  BAD_REQUEST,
+  CONFLICT,
+  CREATED,
+  NO_CONTENT,
+  NOT_FOUND,
+  OK,
+} from "../constants.ts";
 import {ADMITTED_EXT, UPLOADS_DIR} from "../config.ts";
 import path from "node:path";
 import {getFolder} from "../db/folders.ts";
@@ -7,6 +14,7 @@ import {mkdirSync, rmSync, writeFileSync} from "node:fs";
 import {
   createDocument,
   deleteDocument,
+  getDocument,
   listDocuments,
 } from "../db/documents.ts";
 import type {Document} from "../types/document.ts";
@@ -103,4 +111,31 @@ export function list(req: Request, res: Response) {
   const documents = listDocuments({folderId: id});
 
   return res.status(OK).json(documents);
+}
+
+export function remove(req: Request, res: Response) {
+  const folderId = req.params.id as string;
+  const documentId = req.params.documentId as string;
+  const dir = path.join(UPLOADS_DIR, folderId);
+
+  const foundDocument = getDocument({id: documentId});
+
+  if (!foundDocument) {
+    return res
+      .status(NOT_FOUND)
+      .json({message: `Document ${documentId} not found`});
+  }
+
+  if (folderId !== foundDocument.folder_id) {
+    return res.status(NOT_FOUND).json({
+      message: `Document ${documentId} does not exist in folder ${folderId}`,
+    });
+  }
+
+  const ext = path.extname(foundDocument.name).toLowerCase();
+
+  deleteDocument({id: documentId});
+  rmSync(path.join(dir, foundDocument.id + ext), {force: true});
+
+  return res.status(NO_CONTENT).end();
 }
