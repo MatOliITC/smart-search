@@ -1,7 +1,7 @@
 import type {Request, Response} from "express";
 import {queryRag} from "../rag/rag-client.ts";
 import {BAD_GATEWAY, BAD_REQUEST, LEVEL, NOT_FOUND, OK} from "../constants.ts";
-import {getFolder} from "../db/folders.ts";
+import {getFolder} from "../repositories/folder.repository.ts";
 import {logger} from "../helpers/logger.helpers.ts";
 
 const DEFAULT_TOP_K = 5;

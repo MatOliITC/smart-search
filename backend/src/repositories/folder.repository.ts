@@ -1,5 +1,5 @@
 import type {Folder} from "../types/folder.ts";
-import {db} from "./database.ts";
+import {db} from "../db/database.ts";
 import {randomUUID} from "node:crypto";
 
 const NO_ITEMS = 0;

@@ -1,5 +1,5 @@
 import {LEVEL} from "../constants.ts";
-import {createFolder, getFolder} from "../db/folders.ts";
+import {createFolder, getFolder} from "../repositories/folder.repository.ts";
 import {logger} from "../helpers/logger.helpers.ts";
 
 const SEED_FOLDERS = [

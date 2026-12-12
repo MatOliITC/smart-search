@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto";
 import type {Document} from "../types/document.ts";
 import {DOCUMENT_STATUS, type DocumentStatus} from "../constants.ts";
-import {db} from "./database.ts";
+import {db} from "../db/database.ts";
 
 const NO_CHANGES = 0;
 const NO_ITEMS = 0;

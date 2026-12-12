@@ -9,14 +9,14 @@ import {
 } from "../constants.ts";
 import {ADMITTED_EXT, UPLOADS_DIR} from "../config.ts";
 import path from "node:path";
-import {getFolder} from "../db/folders.ts";
+import {getFolder} from "../repositories/folder.repository.ts";
 import {mkdirSync, rmSync, writeFileSync} from "node:fs";
 import {
   createDocument,
   deleteDocument,
   getDocument,
   listDocuments,
-} from "../db/documents.ts";
+} from "../repositories/document.repository.ts";
 import type {Document} from "../types/document.ts";
 import {isUniqueViolation} from "../db/database.ts";
 

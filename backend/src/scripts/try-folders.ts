@@ -3,7 +3,7 @@ import {
   listFolders,
   getFolder,
   deleteFolder,
-} from "../db/folders.ts";
+} from "../repositories/folder.repository.ts";
 
 const test = createFolder({name: "test"});
 console.log("Created:", test);

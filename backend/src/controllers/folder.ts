@@ -4,7 +4,7 @@ import {
   deleteFolder,
   getFolder,
   listFolders,
-} from "../db/folders.ts";
+} from "../repositories/folder.repository.ts";
 import {
   BAD_REQUEST,
   CONFLICT,

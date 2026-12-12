@@ -5,7 +5,7 @@ import {
   getDocument,
   listDocuments,
   updateDocumentStatus,
-} from "../db/documents.ts";
+} from "../repositories/document.repository.ts";
 
 const test = createDocument({
   folderId: "f1",
