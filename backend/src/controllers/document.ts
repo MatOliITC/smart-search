@@ -1,5 +1,5 @@
 import type {Request, Response} from "express";
-import {BAD_REQUEST, CONFLICT, CREATED, NOT_FOUND} from "../constants.ts";
+import {BAD_REQUEST, CONFLICT, CREATED, NOT_FOUND, OK} from "../constants.ts";
 import {ADMITTED_EXT, UPLOADS_DIR} from "../config.ts";
 import path from "node:path";
 import {getFolder} from "../db/folders.ts";
@@ -90,4 +90,17 @@ export function upload(req: Request, res: Response) {
   }
 
   return res.status(CREATED).json(createdDocuments);
+}
+
+export function list(req: Request, res: Response) {
+  const id = req.params.id as string;
+  const folder = getFolder(id);
+
+  if (!folder) {
+    return res.status(NOT_FOUND).json({message: `Folder ${id} not found`});
+  }
+
+  const documents = listDocuments({folderId: id});
+
+  return res.status(OK).json(documents);
 }

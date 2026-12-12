@@ -1,6 +1,6 @@
 import {Router} from "express";
 import {MAX_FILES, upload} from "../helpers/upload.helpers.ts";
-import {upload as uploadDocuments} from "../controllers/document.ts";
+import {list, upload as uploadDocuments} from "../controllers/document.ts";
 
 export const documentRouter = Router();
 
@@ -9,3 +9,4 @@ documentRouter.post(
   upload.array("files", MAX_FILES),
   uploadDocuments,
 );
+documentRouter.get("/:id/documents", list);
