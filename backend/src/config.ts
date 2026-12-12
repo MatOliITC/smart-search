@@ -9,3 +9,12 @@ export const DB_PATH = path.join(
   "data",
   "smart-search.db",
 );
+
+export const UPLOADS_DIR = path.join(
+  import.meta.dirname,
+  "..",
+  "data",
+  "uploads",
+);
+
+export const ADMITTED_EXT = [".md", ".txt"];

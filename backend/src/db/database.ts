@@ -28,7 +28,8 @@ db.exec(`
                 CHECK(status IN ('pending','indexing','ready','error')),
     chunks      INTEGER,
     error_code  TEXT,
-    created_at  TEXT NOT NULL
+    created_at  TEXT NOT NULL,
+    UNIQUE(folder_id, name)
   );
 `);
 
