@@ -17,6 +17,9 @@ import {
 import {isUniqueViolation} from "../db/database.ts";
 import {deleteRag} from "../rag/rag-client.ts";
 import {RAG_EVENT} from "../rag/rag-events.ts";
+import {rmSync} from "node:fs";
+import path from "node:path";
+import {UPLOADS_DIR} from "../config.ts";
 
 function list(req: Request, res: Response) {
   const folders = listFolders();
@@ -68,6 +71,7 @@ function create(req: Request, res: Response) {
 
 async function remove(req: Request, res: Response) {
   const id = req.params.id as string;
+  const dir = path.join(UPLOADS_DIR, id);
 
   if (!getFolder(id)) {
     return res
@@ -89,6 +93,9 @@ async function remove(req: Request, res: Response) {
   }
 
   deleteFolder(id);
+
+  rmSync(path.join(dir), {force: true, recursive: true});
+
   return res.status(NO_CONTENT).end();
 }
 
