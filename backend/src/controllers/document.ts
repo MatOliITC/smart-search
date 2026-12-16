@@ -19,6 +19,7 @@ import {
 } from "../repositories/document.repository.ts";
 import type {Document} from "../types/document.ts";
 import {isUniqueViolation} from "../db/database.ts";
+import {getDocumentPath} from "../helpers/document.helpers.ts";
 
 const NO_ADMITTED_ITEMS = 0;
 
@@ -76,15 +77,15 @@ export function upload(req: Request, res: Response) {
         name: file.originalname,
       });
 
-      const ext = path.extname(created.name).toLowerCase();
+      const documentPath = getDocumentPath(created);
       createdDocuments.push(created);
 
-      writeFileSync(path.join(dir, created.id + ext), file.buffer);
+      writeFileSync(documentPath, file.buffer);
     } catch (error) {
       for (const createdDocument of createdDocuments) {
-        const ext = path.extname(createdDocument.name).toLowerCase();
+        const documentPath = getDocumentPath(createdDocument);
 
-        rmSync(path.join(dir, createdDocument.id + ext), {force: true});
+        rmSync(documentPath, {force: true});
         deleteDocument({id: createdDocument.id});
       }
 
@@ -116,7 +117,6 @@ export function list(req: Request, res: Response) {
 export function remove(req: Request, res: Response) {
   const folderId = req.params.id as string;
   const documentId = req.params.documentId as string;
-  const dir = path.join(UPLOADS_DIR, folderId);
 
   const foundDocument = getDocument({id: documentId});
 
@@ -132,10 +132,10 @@ export function remove(req: Request, res: Response) {
     });
   }
 
-  const ext = path.extname(foundDocument.name).toLowerCase();
+  const documentPath = getDocumentPath(foundDocument);
 
   deleteDocument({id: documentId});
-  rmSync(path.join(dir, foundDocument.id + ext), {force: true});
+  rmSync(documentPath, {force: true});
 
   return res.status(NO_CONTENT).end();
 }
