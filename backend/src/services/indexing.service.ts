@@ -1,0 +1,55 @@
+import {DOCUMENT_STATUS, LEVEL} from "../constants.ts";
+import {indexRag} from "../rag/rag-client.ts";
+import {updateDocumentStatus} from "../repositories/document.repository.ts";
+import type {Document} from "../types/document.ts";
+import {logger} from "../helpers/logger.helpers.ts";
+import {getDocumentPath} from "../helpers/document.helpers.ts";
+
+export async function indexDocument(document: Document): Promise<void> {
+  const filePath = getDocumentPath(document);
+
+  updateDocumentStatus({
+    id: document.id,
+    status: DOCUMENT_STATUS.INDEXING,
+  });
+
+  try {
+    for await (const event of indexRag(
+      filePath,
+      document.folder_id,
+      document.id,
+      document.name,
+    )) {
+      switch (event.type) {
+        case "result":
+          updateDocumentStatus({
+            id: document.id,
+            status: DOCUMENT_STATUS.READY,
+            chunks: event.chunks,
+          });
+          return;
+
+        case "error":
+          updateDocumentStatus({
+            id: document.id,
+            status: DOCUMENT_STATUS.ERROR,
+            errorCode: event.code,
+          });
+
+          return;
+      }
+    }
+  } catch (error) {
+    if (error instanceof Error) {
+      logger({text: error.message, level: LEVEL.ERROR});
+    } else {
+      logger({text: (error as any).code, level: LEVEL.ERROR});
+    }
+
+    updateDocumentStatus({
+      id: document.id,
+      status: DOCUMENT_STATUS.ERROR,
+      errorCode: "RAG_UNAVAILABLE",
+    });
+  }
+}
