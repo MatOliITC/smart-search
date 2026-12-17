@@ -6,22 +6,18 @@ import {
   NO_CONTENT,
   NOT_FOUND,
   OK,
+  SERVICE_ERROR,
 } from "../constants.ts";
-import {ADMITTED_EXT, UPLOADS_DIR} from "../config.ts";
-import path from "node:path";
 import {getFolder} from "../repositories/folder.repository.ts";
-import {mkdirSync, rmSync, writeFileSync} from "node:fs";
+import {rmSync} from "node:fs";
 import {
-  createDocument,
   deleteDocument,
   getDocument,
   listDocuments,
 } from "../repositories/document.repository.ts";
-import type {Document} from "../types/document.ts";
-import {isUniqueViolation} from "../db/database.ts";
 import {getDocumentPath} from "../helpers/document.helpers.ts";
-
-const NO_ADMITTED_ITEMS = 0;
+import {removeDocument, uploadDocuments} from "../services/document.service.ts";
+import {ServiceError} from "../errors.ts";
 
 export function upload(req: Request, res: Response) {
   const id = req.params.id as string;
@@ -36,69 +32,22 @@ export function upload(req: Request, res: Response) {
     return res.status(BAD_REQUEST).json({message: "No files uploaded"});
   }
 
-  const notAdmittedFiles = files
-    .filter((file) => {
-      const extension = path.extname(file.originalname).toLowerCase();
-      return !ADMITTED_EXT.includes(extension);
-    })
-    .map((file) => file.originalname);
+  try {
+    const createdDocuments = uploadDocuments(folder.id, files);
 
-  if (notAdmittedFiles.length > NO_ADMITTED_ITEMS) {
-    return res.status(BAD_REQUEST).json({
-      message: `File type not allowed: ${notAdmittedFiles.join(", ")}`,
-    });
-  }
-
-  const dir = path.join(UPLOADS_DIR, folder.id);
-
-  const createdDocuments: Document[] = [];
-  const savedDocuments = listDocuments({folderId: folder.id});
-  const savedDocumentNames = savedDocuments.map((doc) => doc.name);
-  const alreadySavedDocuments = files.filter((file) =>
-    savedDocumentNames.includes(file.originalname),
-  );
-  const normalizedSavedDocumentNames = alreadySavedDocuments.map(
-    (document) => document.originalname,
-  );
-
-  if (alreadySavedDocuments.length) {
-    const foundDocuments = normalizedSavedDocumentNames.join(", ");
-    return res
-      .status(CONFLICT)
-      .json({message: `Documents already uploaded: ${foundDocuments}`});
-  }
-
-  mkdirSync(dir, {recursive: true});
-
-  for (const file of files) {
-    try {
-      const created = createDocument({
-        folderId: folder.id,
-        name: file.originalname,
-      });
-
-      const documentPath = getDocumentPath(created);
-      createdDocuments.push(created);
-
-      writeFileSync(documentPath, file.buffer);
-    } catch (error) {
-      for (const createdDocument of createdDocuments) {
-        const documentPath = getDocumentPath(createdDocument);
-
-        rmSync(documentPath, {force: true});
-        deleteDocument({id: createdDocument.id});
-      }
-
-      if (isUniqueViolation(error)) {
-        return res
-          .status(CONFLICT)
-          .json({message: `Document ${file.originalname} uploaded twice`});
-      }
+    return res.status(CREATED).json(createdDocuments);
+  } catch (error) {
+    if (!(error instanceof ServiceError)) {
       throw error;
+    } else {
+      const code =
+        error.code === SERVICE_ERROR.FILE_TYPE_NOT_ALLOWED
+          ? BAD_REQUEST
+          : CONFLICT;
+
+      res.status(code).json({message: error.message});
     }
   }
-
-  return res.status(CREATED).json(createdDocuments);
 }
 
 export function list(req: Request, res: Response) {
@@ -132,10 +81,6 @@ export function remove(req: Request, res: Response) {
     });
   }
 
-  const documentPath = getDocumentPath(foundDocument);
-
-  deleteDocument({id: documentId});
-  rmSync(documentPath, {force: true});
-
+  removeDocument(foundDocument, documentId);
   return res.status(NO_CONTENT).end();
 }

@@ -23,3 +23,12 @@ export const DOCUMENT_STATUS = {
 
 export type DocumentStatus =
   (typeof DOCUMENT_STATUS)[keyof typeof DOCUMENT_STATUS];
+
+export const SERVICE_ERROR = {
+  FILE_TYPE_NOT_ALLOWED: "FILE_TYPE_NOT_ALLOWED",
+  DOCUMENT_ALREADY_EXISTS: "DOCUMENT_ALREADY_EXISTS",
+  RAG_UNAVAILABLE: "RAG_UNAVAILABLE",
+} as const;
+
+export type ServiceErrorCode =
+  (typeof SERVICE_ERROR)[keyof typeof SERVICE_ERROR];
