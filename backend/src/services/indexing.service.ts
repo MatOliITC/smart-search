@@ -1,4 +1,4 @@
-import {DOCUMENT_STATUS, LEVEL} from "../constants.ts";
+import {DOCUMENT_STATUS, LEVEL, SERVICE_ERROR} from "../constants.ts";
 import {indexRag} from "../rag/rag-client.ts";
 import {updateDocumentStatus} from "../repositories/document.repository.ts";
 import type {Document} from "../types/document.ts";
@@ -49,7 +49,7 @@ export async function indexDocument(document: Document): Promise<void> {
     updateDocumentStatus({
       id: document.id,
       status: DOCUMENT_STATUS.ERROR,
-      errorCode: "RAG_UNAVAILABLE",
+      errorCode: SERVICE_ERROR.RAG_UNAVAILABLE,
     });
   }
 }
