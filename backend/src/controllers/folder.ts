@@ -20,6 +20,8 @@ import {RAG_EVENT} from "../rag/rag-events.ts";
 import {rmSync} from "node:fs";
 import path from "node:path";
 import {UPLOADS_DIR} from "../config.ts";
+import {removeFolder} from "../services/folder.service.ts";
+import {ServiceError} from "../errors.ts";
 
 function list(req: Request, res: Response) {
   const folders = listFolders();
@@ -71,7 +73,6 @@ function create(req: Request, res: Response) {
 
 async function remove(req: Request, res: Response) {
   const id = req.params.id as string;
-  const dir = path.join(UPLOADS_DIR, id);
 
   if (!getFolder(id)) {
     return res
@@ -80,23 +81,15 @@ async function remove(req: Request, res: Response) {
   }
 
   try {
-    for await (const event of deleteRag(null, id)) {
-      if (event.type === RAG_EVENT.ERROR) {
-        return res
-          .status(BAD_GATEWAY)
-          .json({code: event.code, message: event.message});
-      }
-    }
+    await removeFolder(id);
+    return res.status(NO_CONTENT).end();
   } catch (error) {
-    console.error("delete failed:", error);
-    return res.status(BAD_GATEWAY).json({message: "RAG engine unavailable"});
+    if (!(error instanceof ServiceError)) {
+      throw error;
+    } else {
+      res.status(BAD_GATEWAY).json({message: error.message});
+    }
   }
-
-  deleteFolder(id);
-
-  rmSync(path.join(dir), {force: true, recursive: true});
-
-  return res.status(NO_CONTENT).end();
 }
 
 export {create, find, list, remove};
