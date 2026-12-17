@@ -81,6 +81,6 @@ export function remove(req: Request, res: Response) {
     });
   }
 
-  removeDocument(foundDocument, documentId);
+  removeDocument(foundDocument);
   return res.status(NO_CONTENT).end();
 }
