@@ -11,6 +11,8 @@ import {mkdirSync, rmSync, writeFileSync} from "node:fs";
 import {getDocumentPath} from "../helpers/document.helpers.ts";
 import type {Document} from "../types/document.ts";
 import {isUniqueViolation} from "../db/database.ts";
+import {enqueue} from "./job-queue.ts";
+import {indexDocument} from "./indexing.service.ts";
 
 export function uploadDocuments(
   folderId: string,
@@ -71,6 +73,10 @@ export function uploadDocuments(
 
       throw error;
     }
+  }
+
+  for (const document of createdDocuments) {
+    enqueue(() => indexDocument(document));
   }
 
   return createdDocuments;
