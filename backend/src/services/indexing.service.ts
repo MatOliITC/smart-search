@@ -1,9 +1,13 @@
 import {DOCUMENT_STATUS, LEVEL, SERVICE_ERROR} from "../constants.ts";
 import {indexRag} from "../rag/rag-client.ts";
-import {updateDocumentStatus} from "../repositories/document.repository.ts";
+import {
+  listNotIndexedDocuments,
+  updateDocumentStatus,
+} from "../repositories/document.repository.ts";
 import type {Document} from "../types/document.ts";
 import {logger} from "../helpers/logger.helpers.ts";
 import {getDocumentPath} from "../helpers/document.helpers.ts";
+import {enqueue} from "./job-queue.ts";
 
 export async function indexDocument(document: Document): Promise<void> {
   const filePath = getDocumentPath(document);
@@ -51,5 +55,13 @@ export async function indexDocument(document: Document): Promise<void> {
       status: DOCUMENT_STATUS.ERROR,
       errorCode: SERVICE_ERROR.RAG_UNAVAILABLE,
     });
+  }
+}
+
+export function enqueueUnfinishedDocuments() {
+  const unindexDocuments = listNotIndexedDocuments();
+
+  for (const document of unindexDocuments) {
+    enqueue(() => indexDocument(document));
   }
 }
