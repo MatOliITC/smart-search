@@ -1,7 +1,7 @@
 import path from "node:path";
 import {ADMITTED_EXT, UPLOADS_DIR} from "../config.ts";
 import {ServiceError} from "../errors.ts";
-import {SERVICE_ERROR} from "../constants.ts";
+import {LEVEL, SERVICE_ERROR} from "../constants.ts";
 import {
   createDocument,
   deleteDocument,
@@ -13,6 +13,9 @@ import type {Document} from "../types/document.ts";
 import {isUniqueViolation} from "../db/database.ts";
 import {enqueue} from "./job-queue.ts";
 import {indexDocument} from "./indexing.service.ts";
+import {deleteRag} from "../rag/rag-client.ts";
+import {RAG_EVENT} from "../rag/rag-events.ts";
+import {logger} from "../helpers/logger.helpers.ts";
 
 export function uploadDocuments(
   folderId: string,
@@ -82,8 +85,27 @@ export function uploadDocuments(
   return createdDocuments;
 }
 
-export function removeDocument(document: Document) {
+export async function removeDocument(document: Document) {
   const documentPath = getDocumentPath(document);
+
+  try {
+    for await (const event of deleteRag(document.id, null)) {
+      if (event.type === RAG_EVENT.ERROR) {
+        const message = `Error: ${event.code} message: ${event.message}`;
+        throw new ServiceError(SERVICE_ERROR.RAG_OPERATION_FAILED, message);
+      }
+    }
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      throw error;
+    }
+
+    logger({text: String(error), level: LEVEL.ERROR});
+    throw new ServiceError(
+      SERVICE_ERROR.RAG_UNAVAILABLE,
+      "RAG engine unavailable",
+    );
+  }
 
   deleteDocument({id: document.id});
   rmSync(documentPath, {force: true});

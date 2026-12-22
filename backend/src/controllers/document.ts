@@ -1,5 +1,6 @@
 import type {Request, Response} from "express";
 import {
+  BAD_GATEWAY,
   BAD_REQUEST,
   CONFLICT,
   CREATED,
@@ -63,7 +64,7 @@ export function list(req: Request, res: Response) {
   return res.status(OK).json(documents);
 }
 
-export function remove(req: Request, res: Response) {
+export async function remove(req: Request, res: Response) {
   const folderId = req.params.id as string;
   const documentId = req.params.documentId as string;
 
@@ -81,6 +82,21 @@ export function remove(req: Request, res: Response) {
     });
   }
 
-  removeDocument(foundDocument);
-  return res.status(NO_CONTENT).end();
+  try {
+    await removeDocument(foundDocument);
+    return res.status(NO_CONTENT).end();
+  } catch (error) {
+    if (!(error instanceof ServiceError)) {
+      throw error;
+    }
+
+    if (
+      error.code === SERVICE_ERROR.RAG_UNAVAILABLE ||
+      error.code === SERVICE_ERROR.RAG_OPERATION_FAILED
+    ) {
+      return res.status(BAD_GATEWAY).json({message: error.message});
+    }
+
+    throw error;
+  }
 }
