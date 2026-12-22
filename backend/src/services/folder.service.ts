@@ -14,8 +14,8 @@ export async function removeFolder(id: string) {
   try {
     for await (const event of deleteRag(null, id)) {
       if (event.type === RAG_EVENT.ERROR) {
-        const message = event.message;
-        throw new ServiceError(SERVICE_ERROR.RAG_UNAVAILABLE, message);
+        const message = `Error: ${event.code} message: ${event.message}`;
+        throw new ServiceError(SERVICE_ERROR.RAG_OPERATION_FAILED, message);
       }
     }
   } catch (error) {
