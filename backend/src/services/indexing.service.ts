@@ -8,14 +8,19 @@ import type {Document} from "../types/document.ts";
 import {logger} from "../helpers/logger.helpers.ts";
 import {getDocumentPath} from "../helpers/document.helpers.ts";
 import {enqueue} from "./job-queue.ts";
+import {removeFromRag} from "../helpers/rag.helpers.ts";
 
 export async function indexDocument(document: Document): Promise<void> {
   const filePath = getDocumentPath(document);
 
-  updateDocumentStatus({
+  const exists = updateDocumentStatus({
     id: document.id,
     status: DOCUMENT_STATUS.INDEXING,
   });
+
+  if (!exists) {
+    return;
+  }
 
   try {
     for await (const event of indexRag(
@@ -25,13 +30,19 @@ export async function indexDocument(document: Document): Promise<void> {
       document.name,
     )) {
       switch (event.type) {
-        case "result":
-          updateDocumentStatus({
+        case "result": {
+          const stillExists = updateDocumentStatus({
             id: document.id,
             status: DOCUMENT_STATUS.READY,
             chunks: event.chunks,
           });
+
+          if (!stillExists) {
+            await removeFromRag({documentId: document.id, folderId: null});
+          }
+
           return;
+        }
 
         case "error":
           updateDocumentStatus({
