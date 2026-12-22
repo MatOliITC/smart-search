@@ -12,8 +12,6 @@ import {getDocumentPath} from "../helpers/document.helpers.ts";
 import type {Document} from "../types/document.ts";
 import {isUniqueViolation} from "../db/database.ts";
 
-const NO_ADMITTED_ITEMS = 0;
-
 export function uploadDocuments(
   folderId: string,
   files: Express.Multer.File[],
@@ -25,7 +23,7 @@ export function uploadDocuments(
     })
     .map((file) => file.originalname);
 
-  if (notAdmittedFiles.length > NO_ADMITTED_ITEMS) {
+  if (notAdmittedFiles.length) {
     const message = `File type not allowed: ${notAdmittedFiles.join(", ")}`;
     throw new ServiceError(SERVICE_ERROR.FILE_TYPE_NOT_ALLOWED, message);
   }
@@ -35,16 +33,12 @@ export function uploadDocuments(
   const createdDocuments: Document[] = [];
   const savedDocuments = listDocuments({folderId});
   const savedDocumentNames = savedDocuments.map((doc) => doc.name);
-  const alreadySavedDocuments = files.filter((file) =>
-    savedDocumentNames.includes(file.originalname),
-  );
-  const normalizedSavedDocumentNames = alreadySavedDocuments.map(
-    (document) => document.originalname,
-  );
+  const duplicateNames = files
+    .filter((file) => savedDocumentNames.includes(file.originalname))
+    .map((file) => file.originalname);
 
-  if (alreadySavedDocuments.length) {
-    const foundDocuments = normalizedSavedDocumentNames.join(", ");
-    const message = `Documents already uploaded: ${foundDocuments}`;
+  if (duplicateNames.length) {
+    const message = `Documents already uploaded: ${duplicateNames.join(", ")}`;
 
     throw new ServiceError(SERVICE_ERROR.DOCUMENT_ALREADY_EXISTS, message);
   }

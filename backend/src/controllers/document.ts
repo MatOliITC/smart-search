@@ -9,13 +9,10 @@ import {
   SERVICE_ERROR,
 } from "../constants.ts";
 import {getFolder} from "../repositories/folder.repository.ts";
-import {rmSync} from "node:fs";
 import {
-  deleteDocument,
   getDocument,
   listDocuments,
 } from "../repositories/document.repository.ts";
-import {getDocumentPath} from "../helpers/document.helpers.ts";
 import {removeDocument, uploadDocuments} from "../services/document.service.ts";
 import {ServiceError} from "../errors.ts";
 
@@ -39,14 +36,17 @@ export function upload(req: Request, res: Response) {
   } catch (error) {
     if (!(error instanceof ServiceError)) {
       throw error;
-    } else {
-      const code =
-        error.code === SERVICE_ERROR.FILE_TYPE_NOT_ALLOWED
-          ? BAD_REQUEST
-          : CONFLICT;
-
-      res.status(code).json({message: error.message});
     }
+
+    if (error.code === SERVICE_ERROR.FILE_TYPE_NOT_ALLOWED) {
+      return res.status(BAD_REQUEST).json({message: error.message});
+    }
+
+    if (error.code === SERVICE_ERROR.DOCUMENT_ALREADY_EXISTS) {
+      return res.status(CONFLICT).json({message: error.message});
+    }
+
+    throw error;
   }
 }
 

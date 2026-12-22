@@ -32,5 +32,5 @@ export async function removeFolder(id: string) {
 
   deleteFolder(id);
 
-  rmSync(path.join(dir), {force: true, recursive: true});
+  rmSync(dir, {force: true, recursive: true});
 }

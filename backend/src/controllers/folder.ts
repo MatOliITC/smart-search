@@ -1,7 +1,6 @@
 import type {Request, Response} from "express";
 import {
   createFolder,
-  deleteFolder,
   getFolder,
   listFolders,
 } from "../repositories/folder.repository.ts";
@@ -15,11 +14,6 @@ import {
   NO_CONTENT,
 } from "../constants.ts";
 import {isUniqueViolation} from "../db/database.ts";
-import {deleteRag} from "../rag/rag-client.ts";
-import {RAG_EVENT} from "../rag/rag-events.ts";
-import {rmSync} from "node:fs";
-import path from "node:path";
-import {UPLOADS_DIR} from "../config.ts";
 import {removeFolder} from "../services/folder.service.ts";
 import {ServiceError} from "../errors.ts";
 
