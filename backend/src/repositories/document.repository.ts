@@ -52,6 +52,16 @@ export function listDocuments({folderId}: {folderId: string}): Document[] {
   return documents;
 }
 
+export function listNotIndexedDocuments(): Document[] {
+  const documents = db
+    .prepare(
+      "SELECT id, folder_id, name, title, status, chunks, error_code, created_at FROM documents WHERE status IN (?, ?) ORDER BY created_at",
+    )
+    .all(DOCUMENT_STATUS.INDEXING, DOCUMENT_STATUS.PENDING) as Document[];
+
+  return documents;
+}
+
 export function getDocument({id}: {id: string}): Document | undefined {
   const document = db
     .prepare(
